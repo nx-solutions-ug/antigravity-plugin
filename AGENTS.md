@@ -155,7 +155,7 @@ Log file: `~/.chronova-antigravity-plugin/plugin.log`.
 | `claude.yml`             | issue_comment, pull_request_review_comment                                                | `/claude` or `@claude` comment → runs Claude Code (model `claude-sonnet-5`)                                      |
 | `claude-ci.yml`          | issues/PRs events, manual dispatch                                                        | triage-issue, label-pr                                                                                           |
 | `claude-code-review.yml` | PR opened/synchronize/ready_for_review/review_requested, review comments, manual dispatch | dependency-review (renovate/dependabot PRs), code-review (via `gh-pr-review` extension)                          |
-| `claude-fix-issue.yml`   | repository_dispatch (issue-triaged), workflow_dispatch                                    | Claude fixes a triaged issue                                                                                     |
+| `claude-fix-issue.yml`   | `accepted` label set by a repository owner, manual dispatch by an owner                   | approval check, then Claude fixes the approved issue                                                             |
 | `auto-manage.yml`        | issues/PRs opened/reopened                                                                | `needs-triage` label + auto-assign to `niklasschaeffer`                                                          |
 
 All OMP agent workflows authenticate via a GitHub App token + `OLLAMA_API_KEY` and use model `ollama-cloud/glm-5.3-flash:max`.
@@ -229,6 +229,12 @@ expanded by Claude Code itself.
 Tool permissions for those runs are declared centrally per job via
 `claude_args: --allowedTools ...` in the workflow — deliberately not in command
 frontmatter, so there is one place to look.
+
+Triage never starts a fix. `claude-fix-issue` starts when a repository owner
+(admin or maintain rights) sets the `accepted` label or starts it by hand; its
+`approval` job checks that account through the API and saves the issue text as
+approved, and the fix works on that copy only. Triage has no shell and no
+GitHub login: Claude returns a classification, and the job's steps apply it.
 
 `gh label create` exits 422 when the label already exists. Always pass
 `--force`: it upserts the label, updating colour and description in place,
